@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Antre — Dashboard Antrean Klinik</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Antre</h1>
+    <p id="clinic">Dashboard antrean klinik</p>
+    <span id="health" class="badge">memeriksa layanan…</span>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Ambil nomor antrean</h2>
+      <form id="ticket-form">
+        <label>Nama pasien <input name="patient_name" required minlength="2" maxlength="120" /></label>
+        <label>Poli <select name="poli" id="poli-select"></select></label>
+        <button type="submit">Ambil nomor</button>
+      </form>
+      <p id="ticket-result" class="result"></p>
+    </section>
+
+    <section class="card">
+      <h2>Panggil pasien</h2>
+      <div id="call-buttons" class="buttons"></div>
+      <div id="current" class="grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>Antrean hari ini</h2>
+      <table>
+        <thead><tr><th>Nomor</th><th>Poli</th><th>Nama</th><th>Status</th><th>Dibuat</th></tr></thead>
+        <tbody id="tickets"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Notifikasi terbaru</h2>
+      <p id="stats" class="muted"></p>
+      <ul id="notifications"></ul>
+    </section>
+  </main>
+  <footer>LKS Cloud Computing · Latihan Jatim 2027 · Modul 1</footer>
+  <script src="app.js"></script>
+</body>
+</html>

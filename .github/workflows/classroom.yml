@@ -1,0 +1,125 @@
+# WARNING: DO NOT MODIFY/EDIT/CHANGE OTHERWISE YOU'LL LOSE YOUR POINTS
+
+name: Autograding Tests
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  checks: write
+  actions: read
+  contents: read
+
+jobs:
+  autograding:
+    name: Run Autograding Tests
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: "[Source] src directories untouched"
+        id: src-untouched
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: "[Source] src directories untouched"
+          command: bash .github/scripts/check-src-untouched.sh
+          timeout: 2
+          max-score: 10
+
+      - name: "[Workflow] deploy-queue-api.yml"
+        id: wf-api
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: "[Workflow] deploy-queue-api.yml"
+          command: bash .github/scripts/check-workflow.sh deploy-queue-api.yml queue-api
+          timeout: 2
+          max-score: 15
+
+      - name: "[Workflow] deploy-notifier.yml"
+        id: wf-notifier
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: "[Workflow] deploy-notifier.yml"
+          command: bash .github/scripts/check-workflow.sh deploy-notifier.yml notifier
+          timeout: 2
+          max-score: 15
+
+      - name: "[Workflow] deploy-frontend.yml"
+        id: wf-frontend
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: "[Workflow] deploy-frontend.yml"
+          command: bash .github/scripts/check-workflow.sh deploy-frontend.yml frontend
+          timeout: 2
+          max-score: 15
+
+      - name: "[Workflow] template removed"
+        id: template-removed
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: "[Workflow] template removed"
+          command: bash .github/scripts/check-template-removed.sh
+          timeout: 2
+          max-score: 5
+
+      - name: "[Secrets] no hardcoded credentials"
+        id: secrets-check
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: "[Secrets] no hardcoded credentials"
+          command: bash .github/scripts/check-secrets.sh
+          timeout: 2
+          max-score: 10
+
+      - name: "[Run] deploy-queue-api.yml succeeded"
+        id: run-api
+        uses: classroom-resources/autograding-command-grader@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          test-name: "[Run] deploy-queue-api.yml succeeded"
+          command: bash .github/scripts/check-workflow-run.sh deploy-queue-api.yml
+          timeout: 2
+          max-score: 10
+
+      - name: "[Run] deploy-notifier.yml succeeded"
+        id: run-notifier
+        uses: classroom-resources/autograding-command-grader@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          test-name: "[Run] deploy-notifier.yml succeeded"
+          command: bash .github/scripts/check-workflow-run.sh deploy-notifier.yml
+          timeout: 2
+          max-score: 10
+
+      - name: "[Run] deploy-frontend.yml succeeded"
+        id: run-frontend
+        uses: classroom-resources/autograding-command-grader@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          test-name: "[Run] deploy-frontend.yml succeeded"
+          command: bash .github/scripts/check-workflow-run.sh deploy-frontend.yml
+          timeout: 2
+          max-score: 10
+
+      - name: Autograding Reporter
+        uses: classroom-resources/autograding-grading-reporter@v1
+        if: always()
+        env:
+          SRC-UNTOUCHED_RESULTS: ${{ steps.src-untouched.outputs.result }}
+          WF-API_RESULTS: ${{ steps.wf-api.outputs.result }}
+          WF-NOTIFIER_RESULTS: ${{ steps.wf-notifier.outputs.result }}
+          WF-FRONTEND_RESULTS: ${{ steps.wf-frontend.outputs.result }}
+          TEMPLATE-REMOVED_RESULTS: ${{ steps.template-removed.outputs.result }}
+          SECRETS-CHECK_RESULTS: ${{ steps.secrets-check.outputs.result }}
+          RUN-API_RESULTS: ${{ steps.run-api.outputs.result }}
+          RUN-NOTIFIER_RESULTS: ${{ steps.run-notifier.outputs.result }}
+          RUN-FRONTEND_RESULTS: ${{ steps.run-frontend.outputs.result }}
+        with:
+          runners: src-untouched,wf-api,wf-notifier,wf-frontend,template-removed,secrets-check,run-api,run-notifier,run-frontend

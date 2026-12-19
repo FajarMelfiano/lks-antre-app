@@ -1,0 +1,62 @@
+# Local development stack for the Antre application.
+# AWS services are replaced by local equivalents:
+#   RDS PostgreSQL  -> postgres:17      ElastiCache Redis -> redis:7.1
+#   Amazon SQS      -> ElasticMQ        Amazon DynamoDB  -> DynamoDB Local
+#   ALB rules      -> nginx gateway (local-dev/gateway.conf)
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: antre
+      POSTGRES_USER: antreadmin
+      POSTGRES_PASSWORD: Antre-Jatim27!
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U antreadmin -d antre"], interval: 5s, retries: 20 }
+  redis:
+    image: redis:7-alpine
+  elasticmq:
+    image: softwaremill/elasticmq-native:1.6.11
+    volumes: ["./local-dev/elasticmq.conf:/opt/elasticmq.conf:ro"]
+  dynamodb:
+    image: amazon/dynamodb-local:2.5.3
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+  queue-api:
+    build: ./queue-api
+    environment:
+      DATABASE_URL: postgres://antreadmin:Antre-Jatim27!@postgres:5432/antre
+      REDIS_URL: redis://redis:6379
+      SQS_URL: http://elasticmq:9324/000000000000/lks-antre-ticket-events
+      SQS_ENDPOINT: http://elasticmq:9324
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      PORT: "3000"
+      NODE_ENV: development
+      CLINIC_NAME: Klinik Sehati Jatim (lokal)
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+      elasticmq: { condition: service_started }
+    ports: ["3000:3000"]
+  notifier:
+    build: ./notifier
+    environment:
+      SQS_URL: http://elasticmq:9324/000000000000/lks-antre-ticket-events
+      SQS_ENDPOINT: http://elasticmq:9324
+      DYNAMODB_TABLE: lks-antre-notifications
+      DYNAMODB_ENDPOINT: http://dynamodb:8000
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      PORT: "3001"
+      APP_ENV: development
+    depends_on:
+      dynamodb: { condition: service_started }
+      elasticmq: { condition: service_started }
+    ports: ["3001:3001"]
+  frontend:
+    build: ./frontend
+  gateway:
+    image: nginx:alpine
+    volumes: ["./local-dev/gateway.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [queue-api, notifier, frontend]
+    ports: ["8080:80"]
